@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculateur de prix FMC Maintenance v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : chiffrage guidé, une question par écran, sobre et sûr de lui
+   IDEA le questionnaire d'un chargé d'affaires qui prépare un devis : on répond, la fiche de chiffrage se remplit à côté
+   PICTURE la question en grand au centre, la fiche « Votre chiffrage » qui se complète à droite, puis le prix proposé en grand
+   COLOUR blanc, encre #14161a, sarcelle #0b5d63 pour la marge et l'avancement, gris étagés pour les coûts, brique #a8432a pour les alertes
+   TYPE Libre Caslon Text pour les questions et le prix, Inter pour le reste
+   LAYOUT question 8/12 et fiche 4/12 sur ordinateur ; sur téléphone, la question seule, la fiche passe sous la question */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--panel:light-dark(#f5f6f6,#121b1d);--ink:light-dark(#14161a,#e6ecec);--mute:light-dark(#5c636b,#9aa7aa);--rule:light-dark(#d9dcdf,#2a3537);--lead:light-dark(#0b5d63,#5fb3ad);--leadbg:light-dark(#e6f0f0,#13292b);--loss:light-dark(#a8432a,#e07a5f);--c1:light-dark(#3d444c,#c9d1d6);--c2:light-dark(#6b737c,#99a3aa);--c3:light-dark(#9aa1a9,#6d777e);--c4:light-dark(#c9ced3,#46525a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,.big,.num input{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;letter-spacing:-.01em}
+.wrap{max-width:1240px;margin:0 auto;padding:28px max(16px,4vw) 48px}
+header{border-top:3px solid var(--ink);padding-top:10px;margin-bottom:26px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.08;margin:6px 0 4px}
+.sub{color:var(--mute);margin:0;max-width:60em}
+.tag{font-size:13px;color:var(--mute);border:1px solid var(--rule);padding:3px 8px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:36px;align-items:start}
+.prog{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute);margin-bottom:6px}
+.track{height:4px;background:var(--rule);margin-bottom:34px}
+.track div{height:100%;background:var(--lead);transition:width .3s}
+.stage{min-height:420px}
+.stage.in{animation:rise .28s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.kick{font-size:14px;font-weight:600;color:var(--lead);margin:0 0 6px}
+.stage h2{font-size:clamp(30px,3.6vw,44px);line-height:1.08;margin:0 0 10px;text-wrap:balance;outline:none}
+.help{color:var(--mute);margin:0 0 26px;max-width:46em}
+.opts{display:grid;gap:10px;max-width:640px}
+.opt{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--rule);padding:16px 18px;min-height:64px;cursor:pointer;text-align:left;display:grid;gap:3px}
+.opt b{font-size:17px;font-weight:600}
+.opt span{font-size:14px;color:var(--mute)}
+.opt:hover{border-color:var(--ink)}
+.opt[aria-pressed=true]{border:2px solid var(--lead);padding:15px 17px;background:var(--leadbg)}
+.num{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid var(--ink);max-width:440px;padding-bottom:4px}
+.num input{flex:1 1 auto}.num span,.arr{flex:none}
+.num:focus-within{border-color:var(--lead)}
+.num input{font-size:clamp(40px,5vw,56px);color:var(--ink);background:transparent;border:0;width:100%;padding:0;outline:none;font-variant-numeric:tabular-nums}
+.num span{font-size:20px;color:var(--mute);white-space:nowrap}
+.arr{display:grid;gap:4px;align-self:center}
+.arr button{font:inherit;font-size:13px;line-height:1;color:var(--ink);background:var(--panel);border:1px solid var(--rule);width:40px;height:30px;cursor:pointer;display:grid;place-items:center}
+.arr button:hover{border-color:var(--ink)}
+.arr button:active{background:var(--leadbg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);padding:8px 12px;min-height:40px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.sub-in{margin-top:18px}
+.rangew{max-width:640px;margin-top:26px}
+input[type=range]{display:block;width:100%;margin:0;accent-color:var(--lead);height:30px}
+.marks{position:relative;margin:4px 8px 0;font-size:12.5px;color:var(--mute)}
+.marks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.2}
+.marks span.l2{top:36px}
+.marks span.l2::before{height:44px;margin-top:-36px}
+.scale{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin:0 0 2px}
+.marks span::before{content:"";display:block;width:1px;height:8px;background:var(--mute);margin:0 auto 2px}
+.live{margin-top:22px;padding:12px 16px;background:var(--leadbg);border-left:3px solid var(--lead);max-width:640px;font-size:15px}
+.live b{font-variant-numeric:tabular-nums}
+.nav{display:flex;gap:10px;align-items:center;margin-top:36px;flex-wrap:wrap}
+.btn{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);padding:11px 18px;min-height:46px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding-inline:26px}
+.btn.link{border-color:transparent;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.keyh{font-size:13px;color:var(--mute);margin-left:auto}
+aside{background:var(--panel);border:1px solid var(--rule);padding:18px 20px;position:sticky;top:20px}
+aside h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:21px;margin:0 0 10px}
+.rec{list-style:none;margin:0;padding:0}
+.rec li{border-top:1px solid var(--rule)}
+.rec button{font:inherit;width:100%;background:none;border:0;color:var(--ink);padding:8px 0;min-height:44px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left}
+.rec button:disabled{cursor:default;color:var(--mute)}
+.rec .l{font-size:13px;color:var(--mute)}
+.rec .v{font-size:15px;font-weight:500;grid-column:1}
+.rec .e{grid-row:1/3;grid-column:2;align-self:center;font-size:13px;color:var(--lead)}
+.rec li.cur{border-left:3px solid var(--lead);margin-left:-20px;padding-left:17px}
+.rec button:disabled .v{color:var(--mute);font-weight:400}
+.run{border-top:2px solid var(--ink);margin-top:6px;padding-top:10px;display:grid;gap:6px}
+.run div{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.run b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:16px}
+.run .p b{color:var(--lead);font-size:19px}
+.res .lab{font-size:14px;color:var(--mute);margin:0}
+.big{font-size:clamp(46px,6.4vw,76px);line-height:1;margin:6px 0 6px;font-variant-numeric:tabular-nums}
+.big small{font-family:Inter,Arial,sans-serif;font-size:16px;color:var(--mute);letter-spacing:0;margin-left:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:0 18px;margin:14px 0 16px;border-top:1px solid var(--rule)}
+.kpis div{padding:8px 0;border-bottom:1px solid var(--rule)}
+.kpis b{display:block;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpis span{font-size:13px;color:var(--mute)}
+.contract{background:var(--leadbg);border-left:3px solid var(--lead);padding:10px 14px;margin:6px 0 10px;font-size:15px}
+.bar{display:flex;height:34px;margin:6px 0 8px;gap:2px}
+.bar div{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;margin-bottom:14px}
+.legend i{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);border-bottom:1px solid var(--ink);padding:6px 8px}
+td{border-bottom:1px solid var(--rule);padding:7px 8px;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.base{color:var(--mute);font-size:13.5px}
+tr.tot td{font-weight:600;border-top:1px solid var(--ink)}
+tr.mar td{color:var(--lead);font-weight:600}
+.cmp{margin-top:14px;padding:10px 14px;border:1px solid var(--rule);font-size:15px}
+.cmp.warn{border-color:var(--loss)}
+.cmp.warn b{color:var(--loss)}
+.msg{font-size:13px;color:var(--mute)}
+details{margin-top:28px;border-top:1px solid var(--rule);padding-top:10px}
+summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.pin{display:flex;align-items:center;border:1px solid var(--rule);background:var(--bg);max-width:11em;margin-left:auto}
+.pin input{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;width:100%;padding:7px 8px;text-align:right}
+.pin span{padding:0 8px 0 2px;color:var(--mute);font-size:14px;white-space:nowrap}
+.hidden{display:none!important}
+.note{font-size:13.5px;color:var(--mute);margin-top:30px;border-top:1px solid var(--rule);padding-top:10px}
+:focus-visible{outline:2px solid var(--lead);outline-offset:2px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}aside{position:static}.rec li:has(button:disabled){display:none}.stage{min-height:0}}
+@media(max-width:600px){.keyh{display:none}.stk thead{display:none}.stk tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stk td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stk td::before{content:attr(data-l);color:var(--mute);text-align:left;font-size:13px}.pin{max-width:none}}
+@media(prefers-reduced-motion:reduce){.stage.in{animation:none}.track div{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Calculateur de prix</h1>
+    <p class="sub">Quelques questions sur la prestation à chiffrer, puis le prix qui atteint la marge visée. Coûts unitaires issus de l’analyse de rentabilité FY26 ; prix hors taxes.</p>
+  </div>
+  <span class="tag">FMC Maintenance — Confidentiel</span>
+</header>
+
+<div class="grid">
+  <main>
+    <div class="prog"><span id="p-txt"></span><span id="p-step"></span></div>
+    <div class="track" aria-hidden="true"><div id="p-bar"></div></div>
+    <section class="stage" id="stage" aria-live="polite"></section>
+  </main>
+  <aside aria-labelledby="t-rec">
+    <h3 id="t-rec">Votre chiffrage</h3>
+    <ol class="rec" id="rec"></ol>
+    <div class="run" id="run"></div>
+  </aside>
+</div>
+
+<p class="note">Méthode : prix = coût complet prévisionnel ÷ (1 − marge cible), la marge s’exprimant en % du prix comme la marge complète de l’analyse. Le coût complet comprend la main-d’œuvre sur site et sur la route, la mobilité, les matières, la sous-traitance, les autres coûts directs et le temps non facturable des techniciens ; pour un contrat, il comprend aussi une provision pour les dépannages gratuits faits sur les sites sous contrat. Il ne comprend pas les frais de structure (direction, administration, locaux), qui représentent environ <span id="n-struct"></span> du CA en FY26 : une marge inférieure ne les couvre pas. Sources : classeur FY26, onglets Rentab_activités, Calc_interventions et P&amp;L_FY26.</p>
+</div>
+
+<script>
+{
+const P = {"unit": {"txh": [21.1860123260764, "Coût horaire d'un technicien", "€/h", "Rentab_activités : coût employeur hors prime de partage ÷ heures déclarées (route comprise), moyenne des techniciens de Maintenance"], "mobh": [30.8313216132368, "Frais de mobilité par heure de route", "€/h", "Rentab_activités : 276,1 k€ de frais de mobilité ÷ 8 461 h de route"], "math": [23.561790572148254, "Matières hors SAV par heure sur site", "€/h", "Rentab_activités : matières hors SAV ÷ heures sur site des interventions hors SAV"], "auth": [6.288521075581396, "Autres coûts directs par heure sur site", "€/h", "Rentab_activités : sous-traitance non rattachée et outillage ÷ heures sur site"], "tnfh": [23.150002460621803, "Temps non facturable par heure sur site", "€/h", "Rentab_activités : absences, atelier, heures non pointées, prime de partage ÷ heures sur site"], "prov": [24.303628341129752, "Provision pour dépannages gratuits inclus", "€/visite", "Rentab_activités et Calc_interventions : coût des dépannages gratuits faits sur des sites sous contrat ÷ visites de maintenance"]}, "types": {"maint": {"l": "Visite de maintenance", "h": 2.01559590316574, "r": 1.01649878255151, "sav": false, "contrat": true, "vis": 2, "visr": 2.1233842538190366, "ref": 0.3662949627169897, "cam": 379.72182346430543}, "chaud": {"l": "Maintenance chaudière", "h": 3.03741496598639, "r": 1.43222147986179, "sav": false, "contrat": true, "vis": 2, "visr": 1.5257731958762886, "ref": 0.3550610431020865, "cam": 474.9381756756757}, "dep": {"l": "Dépannage", "h": 1.91000558971492, "r": 0.978147181408431, "sav": false, "contrat": false, "ref": -0.008674073017929176, "cam": 182.75596726190474, "cah": 106.1976310379746}, "sav": {"l": "Travaux SAV sur devis", "h": 3.51447368421053, "r": 1.15111711570593, "sav": true, "contrat": false, "mat": 385.72487843182574, "st": 48.40543791533953, "ref": 0.44558995857754624, "cam": 1180.2353554040894}}, "struct": 0.1763214494125374, "moy": 0.35874945409926484, "depctr": {"fact": 1175, "nf": 526, "visites": 3762}};
+const $ = id => document.getElementById(id);
+const nf = (x, d = 0) => new Intl.NumberFormat("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d}).format(x);
+const eur = (x, d = 0) => nf(x, d) + " €";
+const pc = (x, d = 1) => nf(x * 100, d) + " %";
+const parse = s => { const v = parseFloat(String(s).replace(/\s/g, "").replace(",", ".")); return isFinite(v) ? v : NaN; };
+const show = x => String(+(+x).toFixed(2)).replace(".", ",");
+const KEY = "fmc-pricing-v3";
+const U0 = Object.fromEntries(Object.entries(P.unit).map(([k, v]) => [k, v[0]]));
+const MODES = {int: ["maint", "chaud", "dep", "sav"], ctr: ["maint", "chaud"]};
+const LBL = {int: {maint: "Visite de maintenance isolée", chaud: "Visite chaudière isolée", dep: "Dépannage", sav: "Travaux SAV sur devis"},
+             ctr: {maint: "Maintenance préventive", chaud: "Maintenance chaudière"}};
+const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--lead)"];
+const D = P.depctr;
+
+function fresh(mode, type) {
+  const T = P.types[type];
+  return {mode, type, incl: false, h: +T.h.toFixed(2), r: +T.r.toFixed(2), mm: T.sav ? "man" : "auto", mat: T.sav ? Math.round(T.mat) : 0,
+          st: T.sav ? Math.round(T.st) : 0, vis: T.vis || 1, sites: 1, prov: true, m: 35, pa: ""};
+}
+let U = {...U0}, S = fresh("int", "dep"), A = new Set(), step = "mode";
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (s && s.S && MODES[s.S.mode] && MODES[s.S.mode].includes(s.S.type)) { S = {...fresh(s.S.mode, s.S.type), ...s.S}; U = {...U0, ...s.U}; A = new Set(s.A || []); step = s.step || "mode"; } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({S, U, A: [...A], step})); } catch (e) {} };
+
+const ctr = () => S.mode === "ctr";
+const free = () => S.mode === "int" && S.type === "dep" && S.incl;
+const T = () => P.types[S.type];
+const unit = () => ctr() ? "visite" : "intervention";
+
+function list() {
+  const L = ["mode", "type"];
+  if (S.mode === "int" && S.type === "dep") L.push("incl");
+  L.push("h", "r", "mat", "st");
+  if (ctr()) L.push("vis", "sites", "prov");
+  if (!free()) L.push("m", "pa");
+  return [...L, "res"];
+}
+
+function calc() {
+  const t = T(), auto = !t.sav && S.mm === "auto", mat = auto ? S.h * U.math : S.mat;
+  const L = [
+    ["Main-d’œuvre sur site", `${nf(S.h, 2)} h × ${nf(U.txh, 2)} €/h`, S.h * U.txh, 0],
+    ["Temps de route", `${nf(S.r, 2)} h × ${nf(U.txh, 2)} €/h`, S.r * U.txh, 0],
+    ["Frais de mobilité", `${nf(S.r, 2)} h × ${nf(U.mobh, 2)} €/h`, S.r * U.mobh, 1],
+    ["Matières et fournitures", auto ? `${nf(S.h, 2)} h × ${nf(U.math, 2)} €/h` : "montant prévu", mat, 2],
+    ["Sous-traitance et locations", "montant prévu", S.st, 2],
+    ["Autres coûts directs", `${nf(S.h, 2)} h × ${nf(U.auth, 2)} €/h`, S.h * U.auth, 2],
+    ["Temps non facturable", `${nf(S.h, 2)} h × ${nf(U.tnfh, 2)} €/h`, S.h * U.tnfh, 3]];
+  if (ctr() && S.prov) L.push(["Dépannages gratuits inclus", `provision de ${nf(U.prov, 2)} € par visite`, U.prov, 3]);
+  const cout = L.reduce((a, l) => a + l[2], 0), m = Math.min(Math.max(S.m, 0), 80) / 100;
+  const prix = free() ? 0 : cout / (1 - m);
+  return {t, L, cout, m, prix, marge: prix - cout, mat};
+}
+
+/* Questions : libellé de la fiche, question, aide, valeur affichée, corps */
+const opt = (v, b, s, on) => `<button type="button" class="opt" data-v="${v}" aria-pressed="${on}"><b>${b}</b><span>${s}</span></button>`;
+const STEP = {h: 0.25, r: 0.25, mat: 10, st: 10, vis: 1, sites: 1, m: 0.5, pa: 10};
+const num = (id, val, u, ph = "") => `<div class="num"><input id="in" data-k="${id}" type="text" inputmode="decimal" autocomplete="off" value="${val === "" ? "" : show(val)}" placeholder="${ph}" aria-label="${u}"><span>${u}</span><div class="arr"><button type="button" data-step="1" aria-label="Augmenter de ${show(STEP[id])}">▲</button><button type="button" data-step="-1" aria-label="Diminuer de ${show(STEP[id])}">▼</button></div></div>`;
+function bump(dir) {
+  const i = $("in"); if (!i) return; const k = i.dataset.k, s = STEP[k] || 1;
+  const cur = parse(i.value); let v = isNaN(cur) ? 0 : cur;
+  v = Math.round((v + dir * s) / s) * s; v = Math.max(k === "vis" || k === "sites" ? 1 : 0, +v.toFixed(2));
+  i.value = show(v); setVal(k, String(v));
+}
+const chip = (k, v, txt) => `<div class="chips"><button type="button" class="chip" data-k="${k}" data-v="${v}">${txt}</button></div>`;
+
+const Q = {
+  mode: {l: "Objet du chiffrage", q: "Que voulez-vous chiffrer ?", help: () => "Le parcours s’adapte : une intervention donne un prix unique, un contrat donne un prix annuel par site.",
+    v: () => ctr() ? "Un contrat de maintenance" : "Une intervention",
+    b: () => `<div class="opts">${opt("int", "Une intervention", "Visite isolée, dépannage ou travaux SAV sur devis.", A.has("mode") && S.mode === "int")}${opt("ctr", "Un contrat de maintenance", "Prix annuel par site, à partir du coût d’une visite, du nombre de visites et de sites.", A.has("mode") && S.mode === "ctr")}</div>`},
+  type: {l: "Type de prestation", q: () => ctr() ? "Quel type de contrat ?" : "Quel type de prestation ?", help: () => "Les valeurs proposées ensuite sont les moyennes FY26 de ce type.",
+    v: () => LBL[S.mode][S.type],
+    b: () => `<div class="opts">${MODES[S.mode].map(k => { const t = P.types[k]; return opt(k, LBL[S.mode][k], `FY26 : ${eur(t.cam)} en moyenne par ${unit()} · marge complète ${pc(t.ref)}`, A.has("type") && S.type === k); }).join("")}</div>`},
+  incl: {l: "Facturation", q: "Ce dépannage est-il inclus dans le contrat du site ?", help: () => `À répondre « oui » seulement si le contrat le prévoit. En FY26, sur les sites ayant des visites de maintenance, ${nf(D.fact)} dépannages ont été facturés et ${nf(D.nf)} ne l’ont pas été.`,
+    v: () => S.incl ? "Inclus, non facturé" : "Facturé",
+    b: () => `<div class="opts">${opt("non", "Non, il sera facturé", "On calcule le prix qui atteint la marge visée.", A.has("incl") && !S.incl)}${opt("oui", "Oui, il est inclus dans le contrat", "Pas de prix : on calcule son coût, porté par le contrat du site.", A.has("incl") && S.incl)}</div>`},
+  h: {l: "Heures sur site", q: () => `Combien d’heures sur site pour ${ctr() ? "une visite" : "cette intervention"} ?`, help: () => `Temps passé sur place par le technicien. Moyenne FY26 pour ce type : ${nf(T().h, 2)} h.`,
+    v: () => `${nf(S.h, 2)} h`, b: () => num("h", S.h, "heures") + chip("h", +T().h.toFixed(2), `Reprendre la moyenne FY26 (${nf(T().h, 2)} h)`)},
+  r: {l: "Temps de route", q: "Combien de temps de route faut-il imputer ?", help: () => `La route du jour se partage à parts égales entre les sites visités dans la journée. Moyenne FY26 : ${nf(T().r, 2)} h.`,
+    v: () => `${nf(S.r, 2)} h`, b: () => num("r", S.r, "heures") + chip("r", +T().r.toFixed(2), `Reprendre la moyenne FY26 (${nf(T().r, 2)} h)`)},
+  mat: {l: "Matières", q: "Quelles matières et fournitures prévoir ?",
+    help: () => T().sav ? `Pièces et équipements chiffrés au devis. Moyenne FY26 des affaires SAV : ${eur(T().mat)}.` : `Par défaut, estimées au temps passé : ${nf(U.math, 2)} € par heure sur site en FY26.`,
+    v: () => T().sav || S.mm === "man" ? eur(S.mat) : `${eur(calc().mat)} (au temps passé)`,
+    b: () => T().sav ? num("mat", S.mat, "€") + chip("mat", Math.round(T().mat), `Reprendre la moyenne FY26 (${eur(T().mat)})`)
+      : `<div class="opts">${opt("auto", "Estimer au temps passé", `${nf(S.h, 2)} h × ${nf(U.math, 2)} €/h = ${eur(S.h * U.math)}`, S.mm === "auto")}${opt("man", "Saisir un montant prévu", "Pièces chiffrées, équipement à remplacer…", S.mm === "man")}</div>`
+        + (S.mm === "man" ? `<div class="sub-in">${num("mat", S.mat, "€")}</div>` : "")},
+  st: {l: "Sous-traitance", q: "Faut-il de la sous-traitance ou des locations ?", help: () => T().sav ? `Nacelle, levage, prestataire spécialisé… Moyenne FY26 des affaires SAV : ${eur(T().st)}. Laisser 0 s’il n’y en a pas.` : "Nacelle, levage, prestataire spécialisé… Laisser 0 s’il n’y en a pas.",
+    v: () => S.st > 0 ? eur(S.st) : "Aucune", b: () => num("st", S.st, "€") + (T().sav ? chip("st", Math.round(T().st), `Reprendre la moyenne FY26 (${eur(T().st)})`) : chip("st", 0, "Aucune"))},
+  vis: {l: "Visites par an", q: "Combien de visites par an et par site ?", help: () => `Moyenne FY26 pour ce type de contrat : ${nf(T().visr, 1)} visite par site et par an.`,
+    v: () => `${nf(S.vis)} par an`, b: () => num("vis", S.vis, "visites / an") + `<div class="chips">${[1, 2, 4].map(n => `<button type="button" class="chip" data-k="vis" data-v="${n}">${n} par an</button>`).join("")}</div>`},
+  sites: {l: "Nombre de sites", q: "Sur combien de sites ?", help: () => "Le prix est calculé par site ; le total du contrat s’en déduit.",
+    v: () => `${nf(S.sites)} site${S.sites > 1 ? "s" : ""}`, b: () => num("sites", S.sites, "sites")},
+  prov: {l: "Dépannages gratuits", q: "Intégrer une provision pour les dépannages gratuits ?", help: () => `En FY26, ${nf(D.nf)} dépannages non facturés ont été faits sur des sites sous contrat, soit ${nf(U.prov, 2)} € par visite. Sans provision, ce coût n’est pas couvert par le prix.`,
+    v: () => S.prov ? "Provision incluse" : "Sans provision",
+    b: () => `<div class="opts">${opt("oui", "Oui, inclure la provision", `${nf(U.prov, 2)} € par visite ajoutés au coût complet (recommandé).`, A.has("prov") && S.prov)}${opt("non", "Non", "Le contrat ne prévoit pas de dépannage gratuit.", A.has("prov") && !S.prov)}</div>`},
+  m: {l: "Marge visée", q: "Quelle marge visez-vous ?", help: () => `En % du prix. Marge complète FY26 de ce type : ${pc(T().ref)} ; moyenne de l’entreprise : ${pc(P.moy)}. En dessous de ${pc(P.struct, 0)}, les frais de structure ne sont pas couverts.`,
+    v: () => pc(S.m / 100), b: () => { const mk = marks(); return num("m", S.m, "% du prix") + `<div class="rangew"><div class="scale" aria-hidden="true"><span>0 %</span><span>60 %</span></div><input type="range" id="rng" min="0" max="60" step="0.5" value="${Math.min(60, S.m)}" aria-label="Marge cible en % du prix"><div class="marks" aria-hidden="true" style="height:${mk.h}px">${mk.html}</div></div><div class="live" id="live"></div>`; }},
+  pa: {l: "Prix pratiqué", q: () => ctr() ? "Quel prix pratiquez-vous aujourd’hui, par site et par an ?" : "Quel prix pratiquez-vous aujourd’hui ?", help: () => "Facultatif : pour comparer le prix proposé au prix actuel et voir la marge qu’il dégage.",
+    v: () => S.pa !== "" ? eur(+S.pa) : "Non renseigné", b: () => num("pa", S.pa, "€ HT", "—")}
+};
+const txt = v => typeof v === "function" ? v() : v;
+
+function marks() {
+  const ref = T().ref, near = Math.abs(ref - P.moy) < 0.03;
+  const M = [[P.struct, "structure"], near ? null : [P.moy, "moyenne FY26"], [ref, near ? "ce type ≈ moyenne" : "ce type FY26"]]
+    .filter(x => x && x[0] >= 0 && x[0] <= 0.6).sort((a, b) => a[0] - b[0]);
+  let px = -1, pl = 1, two = false;
+  const html = M.map(([x, l]) => { const lv = px >= 0 && x - px < 0.16 && pl === 0 ? 1 : 0; px = x; pl = lv; if (lv) two = true;
+    return `<span class="${lv ? "l2" : ""}" style="left:${x / 0.6 * 100}%">${pc(x, 0)}<br>${l}</span>`; }).join("");
+  return {html, h: two ? 80 : 44};
+}
+
+function draw(focus = true) {
+  const L = list(); if (!L.includes(step)) step = L[0];
+  const qs = L.filter(x => x !== "res"), i = qs.indexOf(step), res = step === "res";
+  $("p-txt").textContent = res ? "Chiffrage terminé" : `Question ${i + 1} sur ${qs.length}`;
+  $("p-step").textContent = res ? "" : Q[step].l;
+  $("p-bar").style.width = (res ? 100 : i / qs.length * 100) + "%";
+  const st = $("stage");
+  st.innerHTML = res ? resultView() : `<h2 id="q" tabindex="-1">${txt(Q[step].q)}</h2><p class="help">${Q[step].help()}</p>${Q[step].b()}
+    <div class="nav">${i > 0 ? `<button type="button" class="btn" id="back">← Retour</button>` : ""}<button type="button" class="btn go" id="next">${i === qs.length - 1 ? "Voir le prix" : "Continuer"}</button>${step === "pa" ? `<button type="button" class="btn link" id="skip">Passer cette question</button>` : ""}<span class="keyh">Flèches ↑ ↓ pour ajuster · Entrée pour continuer</span></div>`;
+  st.classList.remove("in"); void st.offsetWidth; st.classList.add("in");
+  if (res) fillResult(); else if (step === "m") live();
+  side(); save();
+  if (focus) { const f = st.querySelector("#in") || st.querySelector("#q") || st.querySelector(".res .big"); if (f) { f.focus({preventScroll: true}); if (f.select) f.select(); } }
+  if (focus && window.innerWidth < 900) st.scrollIntoView({block: "nearest"});
+}
+
+function side() {
+  const L = list().filter(x => x !== "res");
+  $("rec").innerHTML = L.map(k => { const done = A.has(k), cur = k === step;
+    return `<li class="${cur ? "cur" : ""}"><button type="button" data-go="${k}" ${done || cur ? "" : "disabled"}><span class="l">${Q[k].l}</span><span class="v">${done ? Q[k].v() : cur ? "en cours" : "à venir"}</span>${done && !cur ? `<span class="e">modifier</span>` : ""}</button></li>`; }).join("");
+  const {cout, prix} = calc(), k = ctr() ? S.vis : 1;
+  $("run").classList.toggle("hidden", !A.has("type"));
+  $("run").innerHTML = `<div><span>Coût complet ${ctr() ? "par site et par an" : "prévisionnel"}</span><b>${eur(cout * k)}</b></div>`
+    + (free() ? `<div class="p"><span>Prix facturé</span><b>0 €</b></div>` : A.has("m") || step === "res" ? `<div class="p"><span>Prix proposé${ctr() ? " par site et par an" : ""}</span><b>${eur(prix * k)}</b></div>` : "");
+}
+
+function live() {
+  const {cout, prix} = calc(), k = ctr() ? S.vis : 1;
+  $("live").innerHTML = `Prix correspondant : <b>${eur(prix * k)} HT</b>${ctr() ? " par site et par an" : ""}, pour un coût complet de ${eur(cout * k)}, soit un coefficient de <b>× ${nf(1 / (1 - calc().m), 2)}</b> sur le coût.`;
+}
+
+function resultView() {
+  return `<div class="res" id="rmain"></div>
+  <div class="nav"><button type="button" class="btn go" id="copy">Copier le chiffrage</button><button type="button" class="btn" data-go="${free() ? "h" : "m"}">${free() ? "Modifier les heures" : "Ajuster la marge"}</button><button type="button" class="btn" id="restart">Nouveau chiffrage</button><span class="msg" id="msg" role="status"></span></div>
+  <details><summary>Coûts unitaires FY26 utilisés (modifiables)</summary><p class="help" style="margin:4px 0 10px">Pour simuler un autre niveau de coût : technicien plus qualifié, hausse du carburant…</p>
+  <div class="scroll"><table class="stk" id="par"><thead><tr><th>Coût unitaire</th><th>Source</th><th class="n">Valeur</th></tr></thead><tbody>${Object.entries(P.unit).map(([k, v]) =>
+    `<tr><td data-l="Coût unitaire">${v[1]}</td><td data-l="Source" class="base">${v[3]}</td><td data-l="Valeur" class="n"><div class="pin"><input data-u="${k}" type="text" inputmode="decimal" value="${show(U[k])}" aria-label="${v[1]}"><span>${v[2]}</span></div></td></tr>`).join("")}</tbody></table></div>
+  <p><button type="button" class="btn" id="u-reset">Revenir aux valeurs FY26</button></p></details>`;
+}
+
+function fillResult() {
+  const {t, L, cout, m, prix, marge} = calc(), an = prix * S.vis, base = ctr() ? an : prix, ref = free() ? cout : prix;
+  const grp = [0, 0, 0, 0]; L.forEach(l => grp[l[3]] += l[2]);
+  const segs = [["Technicien (main-d’œuvre et route)", grp[0]], ["Mobilité", grp[1]], ["Matières, sous-traitance, autres coûts", grp[2]], ["Temps non facturable et provision", grp[3]], ["Marge", free() ? 0 : marge]];
+  const col = free() ? "% du coût" : "% du prix";
+  let box = "";
+  if (ctr()) box = `Soit <b>${eur(prix)}</b> par visite × ${nf(S.vis)} visite${S.vis > 1 ? "s" : ""} par an` + (S.sites > 1 ? ` ; <b>${eur(an * S.sites)}</b> par an pour ${nf(S.sites)} sites.` : ".");
+  else if (free()) box = `Ce dépannage coûte <b>${eur(cout)}</b> sans recette. Ce coût est porté par le contrat du site : il est couvert par la provision de ${nf(U.prov, 2)} € par visite intégrée au prix des contrats.`;
+  let cmp = "", warn = false; const pa = parseFloat(S.pa);
+  if (free()) cmp = `Provision FY26 : ${nf(U.prov, 2)} € par visite de contrat, soit le coût des ${nf(D.nf)} dépannages gratuits faits sur des sites sous contrat réparti sur ${nf(D.visites)} visites.`;
+  else if (pa > 0) { const cref = ctr() ? cout * S.vis : cout, mp = (pa - cref) / pa; warn = mp < P.struct;
+    cmp = `Au prix pratiqué de <b>${eur(pa)}</b>${ctr() ? " par site et par an" : ""}, la marge serait de <b>${pc(mp)}</b> (${eur(pa - cref)}), ${pa < base ? eur(base - pa) + " sous" : eur(pa - base) + " au-dessus du"} prix proposé.` + (warn ? " Elle ne couvre pas la part des frais de structure." : ""); }
+  else { warn = m < P.struct;
+    cmp = `Marge complète FY26 de ${ctr() ? "ces contrats" : "ce type d’intervention"} : <b>${pc(t.ref)}</b>, pour un prix moyen de ${eur(t.cam)} par ${unit()}.` + (warn ? ` <b>La marge visée est inférieure aux frais de structure (${pc(P.struct, 0)} du CA).</b>` : ""); }
+  $("rmain").innerHTML = `<p class="lab">${ctr() ? `${LBL.ctr[S.type]} — prix annuel du contrat, par site` : free() ? "Dépannage inclus dans le contrat — prix facturé" : `${LBL.int[S.type]} — prix proposé`}</p>
+    <p class="big" tabindex="-1">${free() ? `0 €<small>non facturé</small>` : `${eur(base)}<small>HT${ctr() ? " par an" : ""}</small>`}</p>
+    ${box ? `<div class="contract">${box}</div>` : ""}
+    <div class="kpis"><div><b>${eur(ctr() ? cout * S.vis : cout)}</b><span>${ctr() ? "coût complet par site et par an" : "coût complet prévisionnel"}</span></div>
+      <div><b>${free() ? eur(-cout) : `${eur(ctr() ? marge * S.vis : marge)} (${pc(m)})`}</b><span>${free() ? "à la charge du contrat" : ctr() ? "marge par site et par an" : "marge sur ce prix"}</span></div>
+      ${free() ? "" : `<div><b>× ${nf(1 / (1 - m), 2)}</b><span>coefficient sur le coût</span></div>`}
+      <div><b>${S.h > 0 && !free() ? eur(prix / S.h) + "/h" : "—"}</b><span>${t.cah && !ctr() ? `par heure sur site (dépannage facturé FY26 : ${eur(t.cah)}/h)` : "prix par heure sur site"}</span></div></div>
+    <div class="bar" role="img" aria-label="Décomposition du ${free() ? "coût" : "prix proposé"}">${ref > 0 ? segs.map((s, i) => `<div style="width:${Math.max(0, s[1] / ref * 100)}%;background:${COLORS[i]}" title="${s[0]} : ${eur(s[1])}"></div>`).join("") : ""}</div>
+    <div class="legend">${segs.filter((s, i) => !(free() && i === 4)).map((s, i) => `<span><i style="background:${COLORS[i]}"></i>${s[0]} ${ref > 0 ? pc(s[1] / ref, 0) : ""}</span>`).join("")}</div>
+    <div class="scroll"><table class="stk"><thead><tr><th>Poste${ctr() ? " (par visite)" : ""}</th><th>Base de calcul</th><th class="n">Montant</th><th class="n">${col}</th></tr></thead><tbody>
+    ${L.filter(l => l[2] > 0).map(l => `<tr><td data-l="Poste">${l[0]}</td><td data-l="Base" class="base">${l[1]}</td><td data-l="Montant" class="n">${eur(l[2], 2)}</td><td data-l="${col}" class="n">${ref > 0 ? pc(l[2] / ref) : "–"}</td></tr>`).join("")}
+    <tr class="tot"><td data-l="Poste">Coût complet</td><td data-l="Base" class="base"></td><td data-l="Montant" class="n">${eur(cout, 2)}</td><td data-l="${col}" class="n">${ref > 0 ? pc(cout / ref) : "–"}</td></tr>
+    ${free() ? "" : `<tr class="mar"><td data-l="Poste">Marge visée</td><td data-l="Base" class="base">${pc(m)} du prix</td><td data-l="Montant" class="n">${eur(marge, 2)}</td><td data-l="${col}" class="n">${pc(m)}</td></tr>`}
+    </tbody></table></div><div class="cmp${warn ? " warn" : ""}">${cmp}</div>`;
+}
+
+function next() { A.add(step); const L = list(), i = L.indexOf(step); step = L[Math.min(i + 1, L.length - 1)]; draw(); }
+function back() { const L = list(), i = L.indexOf(step); if (i > 0) { step = L[i - 1]; draw(); } }
+
+function choose(v) {
+  if (step === "mode") { if (v !== S.mode || !A.has("type")) { const m = S.m; S = {...fresh(v, MODES[v][0]), m}; A = new Set(); } }
+  else if (step === "type") { if (v !== S.type || !A.has("type")) { const {m, sites, mode} = S; S = {...fresh(mode, v), m, sites}; A = new Set(["mode"]); } }
+  else if (step === "incl") S.incl = v === "oui";
+  else if (step === "prov") S.prov = v === "oui";
+  else if (step === "mat") { S.mm = v; if (v === "man" && !A.has("mat") && !S.mat) S.mat = Math.round(S.h * U.math); if (v === "man") { draw(); return; } }
+  next();
+}
+
+function setVal(k, raw) {
+  const v = parse(raw);
+  if (k === "pa") { S.pa = isNaN(v) || v <= 0 ? "" : v; }
+  else if (isNaN(v)) return;
+  else if (k === "vis" || k === "sites") S[k] = Math.max(1, Math.round(v));
+  else if (k === "m") { S.m = Math.min(80, Math.max(0, v)); const r = $("rng"); if (r) r.value = Math.min(60, S.m); }
+  else { S[k] = Math.max(0, v); if (k === "mat") S.mm = "man"; }
+  if (step === "m") live();
+  side(); save();
+}
+
+const st = $("stage");
+st.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.step) bump(+b.dataset.step);
+  else if (b.classList.contains("opt")) choose(b.dataset.v);
+  else if (b.classList.contains("chip")) { const i = $("in"); if (i) i.value = show(b.dataset.v); setVal(b.dataset.k, b.dataset.v); if (i) i.focus(); }
+  else if (b.id === "next") next();
+  else if (b.id === "back") back();
+  else if (b.id === "skip") { S.pa = ""; next(); }
+  else if (b.dataset.go) { step = b.dataset.go; draw(); }
+  else if (b.id === "restart") { const m = S.m; S = {...fresh("int", "dep"), m}; A = new Set(); step = "mode"; draw(); }
+  else if (b.id === "u-reset") { U = {...U0}; draw(false); $("msg").textContent = "Valeurs FY26 rétablies."; }
+  else if (b.id === "copy") copy();
+});
+st.addEventListener("input", e => {
+  const el = e.target;
+  if (el.id === "rng") { S.m = +el.value; $("in").value = show(S.m); live(); side(); save(); }
+  else if (el.id === "in") setVal(el.dataset.k, el.value);
+  else if (el.dataset.u) { const v = parse(el.value); if (!isNaN(v) && v >= 0) { U[el.dataset.u] = v; fillResult(); side(); save(); } }
+});
+st.addEventListener("keydown", e => { if (e.target.id !== "in") return; if (e.key === "Enter") { e.preventDefault(); next(); } else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); bump(e.key === "ArrowUp" ? 1 : -1); } });
+$("rec").addEventListener("click", e => { const b = e.target.closest("button[data-go]"); if (b && !b.disabled) { step = b.dataset.go; draw(); } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && step !== "res" && (e.target === document.body || e.target.id === "q")) { e.preventDefault(); next(); } });
+
+async function copy() {
+  const {L, cout, m, prix} = calc();
+  const head = ctr() ? `Contrat — ${LBL.ctr[S.type]} (par visite)` : `Intervention — ${LBL.int[S.type]}`;
+  const tail = free() ? ["Prix facturé : 0 € (dépannage inclus dans le contrat du site)"]
+    : [`Marge visée : ${pc(m)} du prix`, ctr() ? `Prix proposé : ${eur(prix)} HT par visite, soit ${eur(prix * S.vis)} HT par site et par an${S.sites > 1 ? " et " + eur(prix * S.vis * S.sites) + " HT par an pour " + S.sites + " sites" : ""}` : `Prix proposé : ${eur(prix)} HT`];
+  const lines = [head, ...L.filter(l => l[2] > 0).map(l => `${l[0]} (${l[1]}) : ${eur(l[2], 2)}`), `Coût complet prévisionnel : ${eur(cout, 2)}`, ...tail];
+  try { await navigator.clipboard.writeText(lines.join("\n")); $("msg").textContent = "Chiffrage copié."; }
+  catch (err) { $("msg").textContent = "Copie impossible ici : sélectionnez le tableau à la main."; }
+}
+
+$("n-struct").textContent = pc(P.struct, 0);
+draw(false);
+}
+</script>
+</body>
+</html>
